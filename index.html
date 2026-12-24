@@ -157,6 +157,37 @@
   input[type=range]{width:100%;accent-color:var(--accent);min-height:40px}
   .spin{animation:rot 1s linear infinite}@keyframes rot{to{transform:rotate(360deg)}}
   .empty-card{border-radius:24px;background:var(--surface);padding:24px;text-align:center;box-shadow:var(--shadow)}
+  .wealth-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;border-radius:16px;background:var(--surface2);padding:4px;margin-top:14px}
+  .wealth-seg button{border-radius:12px;padding:9px 2px;font-size:14px;font-weight:700;color:var(--dim)}
+  .wealth-seg button.active{background:var(--surface);color:var(--accent);box-shadow:var(--shadow)}
+  .wealth-custom{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px;align-items:end}
+  .wealth-custom label{display:block;min-width:0}
+  .wealth-custom label span{display:block;font-size:13px;font-weight:600;color:var(--dim);margin-bottom:4px}
+  .wealth-custom .btn{grid-column:1/-1;justify-content:center;min-height:46px}
+  @media(min-width:560px){.wealth-custom{grid-template-columns:1fr 1fr auto}.wealth-custom .btn{grid-column:auto}}
+  .wealth-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}
+  @media(min-width:560px){.wealth-summary{grid-template-columns:repeat(3,1fr)}}
+  .wealth-stat{background:var(--bg);border-radius:16px;padding:12px;min-width:0}
+  .wealth-stat .lab{font-size:12px;color:var(--dim);font-weight:600}
+  .wealth-stat .val{font-size:16px;font-weight:800;margin-top:2px;overflow-wrap:anywhere}
+  .wealth-stat .sub{font-size:12px;color:var(--dim);margin-top:2px}
+  .wealth-chart{display:block;width:100%;height:auto;margin-top:8px}
+  .wealth-chart text{fill:var(--dim);font-size:12px;font-family:inherit}
+  .wealth-chart .grid{stroke:var(--border);stroke-width:1}
+  .wealth-chart .axis{stroke:var(--border);stroke-width:1.5}
+  .wealth-chart .hit{cursor:pointer;outline:none}
+  .wealth-chart .hit:focus-visible{stroke:var(--accent);stroke-width:2}
+  .wealth-detail{background:var(--bg);border-radius:16px;padding:14px;margin-top:10px}
+  .wealth-detail-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;margin-top:10px}
+  .wealth-detail-grid .lab{font-size:12px;color:var(--dim);font-weight:600}
+  .wealth-detail-grid .val{font-weight:800;overflow-wrap:anywhere}
+  .wealth-table-wrap{max-height:340px;overflow-y:auto;margin-top:12px;border-top:1px solid var(--border);-webkit-overflow-scrolling:touch}
+  .wealth-row{display:grid;grid-template-columns:1.05fr 1.35fr 1fr;gap:8px;width:100%;padding:11px 8px;text-align:left;border-bottom:1px solid var(--border);align-items:center}
+  .wealth-row.selected{background:var(--surface2);border-radius:12px}
+  .wealth-row span{min-width:0;overflow-wrap:anywhere}
+  .wealth-row .delta{text-align:right;font-weight:700}
+  .wealth-head{display:grid;grid-template-columns:1.05fr 1.35fr 1fr;gap:8px;padding:10px 8px 4px;font-size:12px;font-weight:700;color:var(--dim)}
+  .wealth-head span:last-child{text-align:right}
 </style>
 </head>
 <body>
@@ -342,6 +373,20 @@ function normalizeAsset(a){a=a||{};return{id:a.id||uid('asset'),grp:a.grp||'othe
  realizedPnl:+a.realizedPnl||0,dividends:+a.dividends||0,lastPrice:+a.lastPrice||0,marketBuy:+a.marketBuy||0,
  marketSell:+a.marketSell||0,prevBuyPrice:+a.prevBuyPrice||0,dayChange:+a.dayChange||0,
  priceUpdatedAt:a.priceUpdatedAt||'',priceDate:a.priceDate||'',priceError:a.priceError||''}}
+function isValidDateStr(s){
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return false;
+ var p=s.split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]));
+ return d.getUTCFullYear()===p[0]&&d.getUTCMonth()===p[1]-1&&d.getUTCDate()===p[2];
+}
+function normalizeSnapshots(list){
+ var by={};
+ (Array.isArray(list)?list:[]).forEach(function(x){
+  if(!x||!isValidDateStr(x.date))return;
+  var num=function(v){v=+v;return isFinite(v)?v:0};
+  by[x.date]={date:x.date,netWorth:num(x.netWorth),assetsTotal:num(x.assetsTotal),loansTotal:num(x.loansTotal)};
+ });
+ return Object.keys(by).sort().reverse().slice(0,3650).map(function(date){return by[date]});
+}
 function normalizeState(p){
  if(!p||typeof p!=='object')return emptyState();
  if(p.version===1||(Array.isArray(p.assets)&&p.assets.length&&p.assets[0].type))return migrateV1(p);
@@ -352,7 +397,7 @@ function normalizeState(p){
  s.budgets=(p.budgets||[]).map(function(b){return{id:b.id||uid('bud'),categoryId:b.categoryId,month:b.month,limitAmount:+b.limitAmount||0}});
  s.assets=(p.assets||[]).map(normalizeAsset);
  s.goals=(p.goals||[]).map(function(g){return{id:g.id||uid('goal'),name:g.name||'',target:+g.target||0,saved:+g.saved||0,deadline:g.deadline||''}});
- s.snapshots=(p.snapshots||[]).map(function(x){return{date:x.date,netWorth:+x.netWorth||0,assetsTotal:+x.assetsTotal||0,loansTotal:+x.loansTotal||0}});
+ s.snapshots=normalizeSnapshots(p.snapshots);
  if(p.metalQuotes)s.metalQuotes=Object.assign(s.metalQuotes,p.metalQuotes);
  if(p.priceMeta)s.priceMeta=p.priceMeta;
  return s;
@@ -451,8 +496,7 @@ function recordSnapshot(){
  var vals={date:date,netWorth:d.netWorth,assetsTotal:d.assetsTotal,loansTotal:d.loansTotal};
  var i=-1;state.snapshots.forEach(function(s,idx){if(s.date===date)i=idx});
  if(i>=0)state.snapshots[i]=vals;else state.snapshots.push(vals);
- state.snapshots.sort(function(a,b){return b.date.localeCompare(a.date)});
- state.snapshots=state.snapshots.slice(0,60);
+ state.snapshots=normalizeSnapshots(state.snapshots);
 }
 function todayPnl(assets){
  var market=0,interest=0,stockClosed=false,today=todayStr(),sessionStarted=vnTradingDayStarted();
@@ -509,7 +553,7 @@ function sectionTitle(title,actionHTML){
 function isEmptyData(d){return state.assets.length===0&&state.transactions.length===0&&d.totalBalance===0}
 
 /* ================= Giao diện chính ================= */
-var ui={tab:'home',month:monthOf(todayStr()),assetsView:'portfolio',assetFilter:'all',
+var ui={tab:'home',month:monthOf(todayStr()),assetsView:'portfolio',assetFilter:'all',wealthRange:'day',wealthFrom:'',wealthTo:'',wealthSelected:'',
  txQuery:'',txDay:null,txFilter:'all',refreshMsg:'',refreshing:false};
 var TABS=[['home','Tổng quan','home'],['tx','Giao dịch','receipt'],['assets','Tài sản','wallet'],['report','Báo cáo','chart']];
 function render(){
@@ -791,6 +835,159 @@ function assetsHTML(d){
  }
  return h+'</div>';
 }
+
+/* ================= Báo cáo tài sản ================= */
+function addDaysStr(date,delta){
+ var p=date.split('-').map(Number),d=new Date(Date.UTC(p[0],p[1]-1,p[2]+delta));
+ return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0')+'-'+String(d.getUTCDate()).padStart(2,'0');
+}
+function aggregateWealth(points,granularity){
+ if(granularity==='day')return points.slice();
+ var by={},order=[];
+ points.forEach(function(p){
+  var key=granularity==='month'?p.date.slice(0,7):p.date.slice(0,4);
+  if(!by[key])order.push(key);
+  by[key]=p;
+ });
+ return order.map(function(key){return by[key]});
+}
+function wealthSeries(){
+ state.snapshots=normalizeSnapshots(state.snapshots);
+ var all=state.snapshots.slice().reverse(),today=todayStr(),range=ui.wealthRange||'day';
+ var from,to,granularity,description;
+ if(range==='month'){
+  from=shiftMonthStr(monthOf(today),-11)+'-01';to=today;granularity='month';
+  description='12 tháng gần nhất · mỗi tháng lấy mốc cuối cùng app ghi nhận';
+ }else if(range==='year'){
+  from=all.length?all[0].date:today;to=today;granularity='year';
+  description='Toàn bộ lịch sử · mỗi năm lấy mốc cuối cùng app ghi nhận';
+ }else if(range==='custom'){
+  from=isValidDateStr(ui.wealthFrom)?ui.wealthFrom:addDaysStr(today,-29);
+  to=isValidDateStr(ui.wealthTo)?ui.wealthTo:today;
+  granularity=daysDiff(from,to)<=92?'day':'month';
+  description='Khoảng tùy chọn · tự gom theo '+(granularity==='day'?'ngày':'tháng (mốc cuối mỗi tháng)');
+ }else{
+  range='day';from=addDaysStr(today,-29);to=today;granularity='day';
+  description='30 ngày gần nhất · mỗi ngày một mốc';
+ }
+ var points=aggregateWealth(all.filter(function(p){return p.date>=from&&p.date<=to}),granularity);
+ return{all:all,points:points,range:range,from:from,to:to,granularity:granularity,description:description};
+}
+function wealthPointLabel(p,granularity){
+ if(granularity==='month')return 'T'+Number(p.date.slice(5,7))+'/'+p.date.slice(0,4);
+ if(granularity==='year')return p.date.slice(0,4);
+ return p.date.slice(8,10)+'/'+p.date.slice(5,7);
+}
+function wealthDeltaHTML(current,previous){
+ if(!previous)return '<span class="dim">—</span>';
+ var delta=current.netWorth-previous.netWorth;
+ var pct=previous.netWorth?delta/Math.abs(previous.netWorth)*100:null;
+ return '<span class="'+(delta>=0?'income':'expense')+'">'+fmtSigned(delta)+
+  (pct===null?'':' ('+pctFmt(pct)+')')+'</span>';
+}
+function wealthChartHTML(points,granularity,selectedDate){
+ var W=640,H=300,L=84,R=18,T=20,B=44,plotW=W-L-R,plotH=H-T-B;
+ var values=points.map(function(p){return p.netWorth});
+ var min=Math.min.apply(null,values),max=Math.max.apply(null,values);
+ var pad=max>min?(max-min)*0.12:Math.max(1000000,Math.abs(max)*0.05);
+ min-=pad;max+=pad;
+ var x=function(i){return points.length===1?L+plotW/2:L+plotW*i/(points.length-1)};
+ var y=function(v){return T+plotH-(v-min)/(max-min)*plotH};
+ var h='<svg class="wealth-chart" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Biểu đồ biến động tài sản ròng">';
+ for(var t=0;t<=3;t++){
+  var value=min+(max-min)*t/3,yy=y(value);
+  h+='<line class="grid" x1="'+L+'" y1="'+yy.toFixed(1)+'" x2="'+(W-R)+'" y2="'+yy.toFixed(1)+'"/>'+
+   '<text x="'+(L-8)+'" y="'+(yy+4).toFixed(1)+'" text-anchor="end">'+esc(fmtShort(value))+'</text>';
+ }
+ h+='<line class="axis" x1="'+L+'" y1="'+(T+plotH)+'" x2="'+(W-R)+'" y2="'+(T+plotH)+'"/>';
+ if(points.length>1){
+  var line=points.map(function(p,i){return x(i).toFixed(1)+','+y(p.netWorth).toFixed(1)}).join(' ');
+  h+='<polygon points="'+L+','+(T+plotH)+' '+line+' '+(W-R)+','+(T+plotH)+'" fill="var(--accent)" opacity="0.14"/>'+
+   '<polyline points="'+line+'" fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>';
+ }
+ var labelIdx=[];
+ if(points.length<=5){points.forEach(function(p,i){labelIdx.push(i)})}
+ else{for(var k=0;k<5;k++){var idx=Math.round(k*(points.length-1)/4);if(labelIdx.indexOf(idx)<0)labelIdx.push(idx)}}
+ labelIdx.forEach(function(i){
+  var anchor=i===0?'start':i===points.length-1?'end':'middle';
+  h+='<text x="'+x(i).toFixed(1)+'" y="'+(H-14)+'" text-anchor="'+anchor+'">'+esc(wealthPointLabel(points[i],granularity))+'</text>';
+ });
+ points.forEach(function(p,i){
+  var selected=p.date===selectedDate;
+  h+='<circle class="hit" cx="'+x(i).toFixed(1)+'" cy="'+y(p.netWorth).toFixed(1)+'" r="18" fill="transparent" data-act="wealth-point" data-date="'+p.date+'" role="button" tabindex="0" aria-label="Xem mốc '+dmy(p.date)+', tài sản ròng '+fmt(p.netWorth)+'"><title>'+dmy(p.date)+' · '+fmt(p.netWorth)+'</title></circle>'+
+   '<circle cx="'+x(i).toFixed(1)+'" cy="'+y(p.netWorth).toFixed(1)+'" r="'+(selected?7:4.5)+'" fill="var(--surface)" stroke="var(--accent)" stroke-width="'+(selected?4:2.5)+'" pointer-events="none"/>';
+ });
+ return h+'</svg>';
+}
+function wealthReportHTML(d){
+ var series=wealthSeries(),points=series.points,all=series.all;
+ var selectedIdx=points.length-1;
+ points.forEach(function(p,i){if(p.date===ui.wealthSelected)selectedIdx=i});
+ var selected=selectedIdx>=0?points[selectedIdx]:null;
+ var previous=selectedIdx>0?points[selectedIdx-1]:null;
+ var ranges=[['day','Ngày'],['month','Tháng'],['year','Năm'],['custom','Tùy chọn']];
+ var h='<section aria-label="Báo cáo tài sản" class="card" style="margin-top:16px;padding:16px">'+
+  '<div class="between" style="align-items:flex-start"><div><h2>Báo cáo tài sản</h2>'+
+  '<p class="small dim" style="margin:4px 0 0">Tài sản ròng hiện tại</p></div>'+
+  '<span class="xs dim" style="text-align:right">'+points.length+' mốc</span></div>'+
+  '<p class="num xbold" style="font-size:28px;line-height:1.2;margin:4px 0 0">'+fmt(d.netWorth)+'</p>'+
+  '<p class="num xs dim" style="margin:4px 0 0">Tổng tài sản '+fmt(d.assetsTotal)+' · nợ '+fmt(d.loansTotal)+'</p>'+
+  '<div class="wealth-seg" role="tablist" aria-label="Khoảng thời gian báo cáo tài sản">'+
+  ranges.map(function(r){
+   return '<button type="button" role="tab" aria-selected="'+(series.range===r[0])+'" class="'+(series.range===r[0]?'active':'')+'" data-act="wealth-range" data-range="'+r[0]+'">'+r[1]+'</button>';
+  }).join('')+'</div>'+
+  '<p class="xs dim" style="margin:8px 0 0">'+esc(series.description)+'</p>';
+ if(series.range==='custom'){
+  h+='<div class="wealth-custom">'+
+   '<label><span>Từ ngày</span><input id="wealth-from" class="input" type="date" value="'+series.from+'" max="'+series.to+'" aria-label="Từ ngày"/></label>'+
+   '<label><span>Đến ngày</span><input id="wealth-to" class="input" type="date" value="'+series.to+'" min="'+series.from+'" aria-label="Đến ngày"/></label>'+
+   '<button type="button" class="btn" data-act="wealth-apply">Áp dụng</button></div>';
+ }
+ if(!points.length){
+  h+='<p class="small dim" style="margin:16px 0 0">Chưa có mốc tài sản nào trong khoảng đã chọn. Số hiện tại ở trên vẫn là số mới nhất của app.</p>';
+ }else{
+  var first=points[0],last=points[points.length-1];
+  var high=points.reduce(function(a,p){return p.netWorth>a.netWorth?p:a},points[0]);
+  var low=points.reduce(function(a,p){return p.netWorth<a.netWorth?p:a},points[0]);
+  var totalDelta=last.netWorth-first.netWorth;
+  var totalPct=first.netWorth?totalDelta/Math.abs(first.netWorth)*100:null;
+  var stat=function(label,value,sub){
+   return '<div class="wealth-stat"><div class="lab">'+label+'</div><div class="val num">'+value+'</div><div class="sub">'+sub+'</div></div>';
+  };
+  h+='<div class="wealth-summary">'+
+   stat('Đầu kỳ',fmt(first.netWorth),dmy(first.date))+
+   stat('Cuối kỳ',fmt(last.netWorth),dmy(last.date))+
+   stat('Biến động','<span class="'+(totalDelta>=0?'income':'expense')+'">'+fmtSigned(totalDelta)+'</span>',totalPct===null?'Chưa tính được %':pctFmt(totalPct)+' so với đầu kỳ')+
+   stat('Cao nhất',fmt(high.netWorth),dmy(high.date))+
+   stat('Thấp nhất',fmt(low.netWorth),dmy(low.date))+
+   stat('Số mốc dữ liệu',String(points.length),series.granularity==='day'?'Theo ngày':series.granularity==='month'?'Theo tháng':'Theo năm')+
+   '</div>';
+  if(all.length<2){
+   h+='<p class="small dim" style="margin:14px 0 0">Chưa đủ lịch sử để vẽ biến động. App sẽ ghi thêm một mốc mỗi ngày khi bạn mở app; số hiện tại đã hiện ở trên.</p>';
+  }
+  h+=wealthChartHTML(points,series.granularity,selected?selected.date:'');
+  if(selected){
+   h+='<div class="wealth-detail" aria-live="polite"><div class="between"><strong>Mốc '+dmy(selected.date)+'</strong>'+
+    '<span class="num bold">'+fmt(selected.netWorth)+'</span></div>'+
+    '<div class="wealth-detail-grid num">'+
+    '<div><div class="lab">Tài sản ròng</div><div class="val">'+fmt(selected.netWorth)+'</div></div>'+
+    '<div><div class="lab">Tổng tài sản</div><div class="val">'+fmt(selected.assetsTotal)+'</div></div>'+
+    '<div><div class="lab">Nợ</div><div class="val">'+fmt(selected.loansTotal)+'</div></div>'+
+    '<div><div class="lab">So với mốc trước</div><div class="val">'+wealthDeltaHTML(selected,previous)+'</div></div>'+
+    '</div></div>';
+  }
+  h+='<div class="wealth-head" aria-hidden="true"><span>Mốc</span><span>Tài sản ròng</span><span>Biến động</span></div>'+
+   '<div class="wealth-table-wrap" aria-label="Danh sách mốc tài sản">'+
+   points.slice().reverse().map(function(p){
+    var idx=points.indexOf(p),prev=idx>0?points[idx-1]:null;
+    return '<button type="button" class="wealth-row num'+(selected&&p.date===selected.date?' selected':'')+'" data-act="wealth-point" data-date="'+p.date+'" aria-label="Xem mốc '+dmy(p.date)+', tài sản ròng '+fmt(p.netWorth)+'">'+
+     '<span>'+dmy(p.date)+'</span><span class="bold">'+fmt(p.netWorth)+'</span>'+
+     '<span class="delta">'+wealthDeltaHTML(p,prev)+'</span></button>';
+   }).join('')+'</div>';
+ }
+ h+='<p class="xs dim" style="margin:12px 0 0">Lịch sử bắt đầu từ '+(all.length?dmy(all[0].date):'hôm nay')+', là mốc đầu tiên app ghi nhận trên thiết bị này; app không tự suy ngược tài sản trong quá khứ. App lưu tối đa 3.650 mốc ngày (khoảng 10 năm).</p>';
+ return h+'</section>';
+}
 function reportHTML(d){
  var last6=[];for(var i=5;i>=0;i--){var ym=shiftMonthStr(ui.month,-i);
   var txs=state.transactions.filter(function(t){return monthOf(t.date)===ym});
@@ -803,6 +1000,7 @@ function reportHTML(d){
   .sort(function(a,b){return b.value-a.value});
  var expenseCats=state.categories.filter(function(c){return c.type==='expense'});
  var h='<div style="padding-top:16px"><div class="between"><h1>Báo cáo</h1>'+monthPickerHTML()+'</div>';
+ h+=wealthReportHTML(d);
  h+='<section aria-label="Thu chi 6 tháng" class="card" style="margin-top:16px;padding:16px"><h2>Thu / chi 6 tháng gần nhất</h2>'+
   '<div class="bars">'+last6.map(function(x){
    return '<div class="col"><div class="pair"><span class="bar" style="background:#149a6b;height:'+Math.max(2,x.thu/maxBar*128)+'px" title="Thu '+fmt(x.thu)+'"></span>'+
@@ -1985,6 +2183,13 @@ document.addEventListener('click',function(e){
   case 'budget':openBudgetForm(id);break;
   case 'goal-add':openGoalForm(null);break;
   case 'goal':openGoalForm(state.goals.filter(function(g){return g.id===id})[0]);break;
+  case 'wealth-range':ui.wealthRange=el.getAttribute('data-range');ui.wealthSelected='';render();break;
+  case 'wealth-point':ui.wealthSelected=el.getAttribute('data-date');render();break;
+  case 'wealth-apply':{
+   var from=val('wealth-from'),to=val('wealth-to');
+   if(!isValidDateStr(from)||!isValidDateStr(to)){toast('Chọn đủ ngày bắt đầu và kết thúc');break}
+   if(from>to){toast('Ngày bắt đầu phải trước ngày kết thúc');break}
+   ui.wealthFrom=from;ui.wealthTo=to;ui.wealthRange='custom';ui.wealthSelected='';render();break}
   case 'sheet-close':closeSheet();break;
  }
 });
@@ -1999,7 +2204,11 @@ document.addEventListener('input',function(e){
 });
 $('fab').addEventListener('click',function(){openTxForm(null)});
 $('scrim').addEventListener('click',closeSheet);
-document.addEventListener('keydown',function(e){if(e.key==='Escape')closeSheet()});
+document.addEventListener('keydown',function(e){
+ if(e.key==='Escape')closeSheet();
+ var el=e.target&&e.target.closest?e.target.closest('[data-act="wealth-point"]'):null;
+ if(el&&(e.key==='Enter'||e.key===' ')){e.preventDefault();ui.wealthSelected=el.getAttribute('data-date');render()}
+});
 $('import-file').addEventListener('change',function(){
  if(this.files&&this.files[0])importData(this.files[0]);
  this.value='';
