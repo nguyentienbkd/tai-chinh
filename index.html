@@ -699,7 +699,7 @@ function assetRowHTML(a,g){
  if(a.note)sub+='<span class="truncate dim" style="display:block;font-size:13px">'+esc(a.note)+'</span>';
  var pnl=a.cost>0?stockPnl(a):null;
  return '<button type="button" class="asset-row" data-act="asset-open" data-id="'+a.id+'" data-long="'+a.id+'" aria-label="'+esc(a.name)+' '+fmt(a.value)+'">'+
- '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+stockLogoHTML(a,g)+'</span>'+
+ '<span class="asset-ico" style="background:'+g.color+'1a;color:'+g.color+'">'+icon(g.icon,24)+'</span>'+
  '<span style="min-width:0;flex:1"><span class="truncate" style="display:block;font-weight:700;color:'+(a.dayChange?moveColor(a.dayChange):'inherit')+'">'+esc(a.name)+(a.symbol&&!isMetalGrp(a.grp)?' <span style="opacity:.65">· '+esc(a.symbol)+'</span>':'')+'</span>'+sub+'</span>'+
  '<span style="flex:none;text-align:right"><span class="num bold" style="display:block;color:'+(a.dayChange?moveColor(a.dayChange):'inherit')+'">'+fmt(a.value)+'</span>'+
  (pnl?'<span class="num xs" style="display:block;font-weight:600;color:'+(pnl.unrealized>=0?'var(--income)':'var(--expense)')+'">'+fmtSigned(pnl.unrealized)+' ('+pctFmt(pnl.pct)+')</span>':'')+'</span>'+
@@ -1275,7 +1275,7 @@ function openTypePicker(){
   '<p class="small dim" style="margin:2px 0 0">Chọn loại tài sản muốn thêm vào danh mục.</p>'+
   '<div class="type-grid">'+ASSET_GROUPS.map(function(g){
    return '<button type="button" class="type-opt" data-pick-grp="'+g.key+'" aria-label="Thêm '+esc(g.label)+'">'+
-   '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+stockLogoHTML(a,g)+'</span>'+
+   '<span class="asset-ico" style="background:'+g.color+'1a;color:'+g.color+'">'+icon(g.icon,24)+'</span>'+
    '<span class="nm">'+esc(g.label)+'</span></button>';
   }).join('')+'</div>'+
   '<button type="button" class="btn ghost" data-act="sheet-close" style="width:100%;justify-content:center;margin-top:16px">Huỷ</button>',
@@ -2174,7 +2174,7 @@ document.addEventListener('click',function(e){
   case 'account-add':openAccountForm(null);break;
   case 'account':openAccountForm(accById(id));break;
   case 'tx':openTxForm(state.transactions.filter(function(t){return t.id===id})[0]);break;
-  case 'go-assets':ui.tab='assets';render();window.scrollTo(0,0);break;
+  case 'go-assets':ui.tab='assets';render();window.scrollTo(0,0);openTypePicker();break;
   case 'go-tx':ui.tab='tx';render();window.scrollTo(0,0);break;
   case 'cal-day':{var date=el.getAttribute('data-date');ui.txDay=ui.txDay===date?null:date;render();break}
   case 'cal-clear':ui.txDay=null;render();break;
