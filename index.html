@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta name="theme-color" content="#e9eff3" />
+<meta name="theme-color" content="#7c3aed" />
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -19,8 +19,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  :root{color-scheme:light dark;--bg:#e9eff3;--surface:#fff;--surface2:#dde7ed;--text:#0d1b24;--dim:#5b7180;--border:#d5e0e7;--accent:#0e4d64;--on-accent:#fff;--income:#0f7a54;--expense:#d64541;--amber:#e9a23b;--shadow:0 1px 2px rgba(13,27,36,.05),0 4px 16px rgba(13,27,36,.04)}
-  @media(prefers-color-scheme:dark){:root{--bg:#0b141a;--surface:#14222b;--surface2:#1d303c;--text:#eef5f8;--dim:#93a9b5;--border:#243845;--accent:#2a9dc4;--on-accent:#04222e;--income:#2ecc8f;--expense:#ff7a6e;--amber:#f2b556;--shadow:0 1px 2px rgba(0,0,0,.3)}}
+  :root{color-scheme:light dark;--bg:#f3eefc;--surface:#fff;--surface2:#e9def8;--text:#241133;--dim:#6f5d84;--border:#ddd0f0;--accent:#7c3aed;--on-accent:#fff;--income:#16a34a;--expense:#dc2626;--amber:#d97706;--shadow:0 1px 2px rgba(36,17,51,.06),0 4px 16px rgba(124,58,237,.08)}
+  @media(prefers-color-scheme:dark){:root{--bg:#160d24;--surface:#241536;--surface2:#32204a;--text:#f5efff;--dim:#bda8d6;--border:#463064;--accent:#a78bfa;--on-accent:#1e1033;--income:#4ade80;--expense:#fb7185;--amber:#fbbf24;--shadow:0 1px 2px rgba(0,0,0,.35)}}
   html{-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--text);font-family:"Be Vietnam Pro",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45}
   button,input,select,textarea{font:inherit;color:inherit}
@@ -676,7 +676,7 @@ function savingsBookHTML(a){
  (remain!==null?'<span class="remain-pill">'+(remain>0?'Còn '+remain+' ngày':remain===0?'Đáo hạn hôm nay':'Đã đáo hạn')+'</span>':'')+'</span>'+
  '<span class="between" style="align-items:flex-end;margin-top:8px"><span class="num xbold" style="font-size:22px;letter-spacing:-.01em">'+fmt(a.cost||a.value)+'</span>'+
  '<span class="num bold income" style="flex:none;text-align:right">+'+fmt(exp)+'</span></span>'+
- (termDays>0?'<span class="progress" style="display:block;margin-top:8px;height:6px"><span style="width:'+Math.min(100,elapsed/termDays*100)+'%;background:linear-gradient(90deg,#38bdf8,#34d399)"></span></span>':'')+
+ (termDays>0?'<span class="progress" style="display:block;margin-top:8px;height:6px"><span style="width:'+Math.min(100,elapsed/termDays*100)+'%;background:linear-gradient(90deg,#7c3aed,#22c55e)"></span></span>':'')+
  '<span class="between dim" style="margin-top:8px;font-size:13px"><span class="num">'+(a.startDate?dmy(a.startDate):'')+(a.maturityDate?' → '+dmy(a.maturityDate):'')+'</span>'+
  '<span class="accent" style="font-weight:600">'+(upfront?'Đầu kỳ':'Cuối kỳ')+' ›</span></span>'+
  '<span class="num dim" style="display:block;margin-top:4px;font-size:13px">'+
@@ -829,7 +829,7 @@ function assetsHTML(d){
   var max=Math.max.apply(null,data.map(function(s){return Math.abs(s.netWorth)}).concat([1]));
   h+='<section aria-label="Biến động tài sản ròng theo ngày" class="card" style="margin-top:16px;padding:16px"><h2>Biến động theo ngày</h2>'+
    '<div class="bars" style="height:128px">'+data.map(function(sn){
-    return '<div class="col"><div class="pair" style="height:96px"><span class="bar" style="width:18px;background:#0e4d64;height:'+Math.max(2,Math.abs(sn.netWorth)/max*96)+'px" title="'+esc(sn.date)+': '+fmt(sn.netWorth)+'"></span></div>'+
+    return '<div class="col"><div class="pair" style="height:96px"><span class="bar" style="width:18px;background:#7c3aed;height:'+Math.max(2,Math.abs(sn.netWorth)/max*96)+'px" title="'+esc(sn.date)+': '+fmt(sn.netWorth)+'"></span></div>'+
     '<span class="lab">'+sn.date.slice(8,10)+'/'+sn.date.slice(5,7)+'</span></div>';
    }).join('')+'</div></section>';
  }
