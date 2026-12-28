@@ -699,8 +699,8 @@ function assetRowHTML(a,g){
  var pnl=a.cost>0?stockPnl(a):null;
  return '<button type="button" class="asset-row" data-act="asset-open" data-id="'+a.id+'" data-long="'+a.id+'" aria-label="'+esc(a.name)+' '+fmt(a.value)+'">'+
  '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+icon(g.icon,20)+'</span>'+
- '<span style="min-width:0;flex:1"><span class="truncate" style="display:block;font-weight:600">'+esc(a.name)+(a.symbol&&!isMetalGrp(a.grp)?' <span class="dim">· '+esc(a.symbol)+'</span>':'')+'</span>'+sub+'</span>'+
- '<span style="flex:none;text-align:right"><span class="num bold" style="display:block">'+fmt(a.value)+'</span>'+
+ '<span style="min-width:0;flex:1"><span class="truncate" style="display:block;font-weight:700;color:'+(a.dayChange?moveColor(a.dayChange):'inherit')+'">'+esc(a.name)+(a.symbol&&!isMetalGrp(a.grp)?' <span style="opacity:.65">· '+esc(a.symbol)+'</span>':'')+'</span>'+sub+'</span>'+
+ '<span style="flex:none;text-align:right"><span class="num bold" style="display:block;color:'+(a.dayChange?moveColor(a.dayChange):'inherit')+'">'+fmt(a.value)+'</span>'+
  (pnl?'<span class="num xs" style="display:block;font-weight:600;color:'+(pnl.unrealized>=0?'var(--income)':'var(--expense)')+'">'+fmtSigned(pnl.unrealized)+' ('+pctFmt(pnl.pct)+')</span>':'')+'</span>'+
  '<span class="dim" style="display:flex;flex:none">'+icon('chevR',18)+'</span></button>';
 }
