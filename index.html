@@ -708,6 +708,7 @@ function assetsHTML(d){
  var groupTotals=ASSET_GROUPS.map(function(g){
   var items=state.assets.filter(function(a){return a.grp===g.key});
   return{g:g,items:items,total:items.reduce(function(s,a){return s+a.value},0),
+   cost:items.reduce(function(s,a){return s+(a.cost||0)},0),
    pnl:items.reduce(function(s,a){return s+(a.cost?a.value-a.cost:0)},0)};
  });
  var alloc=[];
@@ -801,7 +802,7 @@ function assetsHTML(d){
    '<h2 style="color:'+gColor+'">'+esc(g.short)+' <span class="dim" style="font-weight:500">· '+items.length+'</span></h2>'+
    '<span class="num bold" style="color:'+gColor+'">'+fmt(x.total)+'</span>'+
    '<button type="button" class="group-add" data-act="group-add" data-grp="'+g.key+'" aria-label="Thêm vào '+esc(g.label)+'">'+icon('plus',19)+'</button></div>';
-  if(g.key!=='savings'&&x.pnl!==0)h+='<p class="num xs" style="margin:0;padding:8px 16px 0;font-weight:600;color:'+(x.pnl>0?'var(--income)':'var(--expense)')+'">Lãi/lỗ so với vốn: '+fmtSigned(x.pnl)+'</p>';
+  if(g.key!=='savings'&&x.pnl!==0)h+='<p class="num xs" style="margin:0;padding:8px 16px 0;font-weight:600;color:'+(x.pnl>0?'var(--income)':'var(--expense)')+'">Lãi/lỗ so với vốn ban đầu: '+fmtSigned(x.pnl)+(x.cost>0?' ('+pctFmt(x.pnl/x.cost*100)+')':'')+'</p>';
   if(!items.length)h+='<p class="small dim" style="margin:0;padding:12px 16px">Chưa có mục nào trong nhóm này.</p>';
   if(g.key==='savings'&&items.length){
    var banks={},bankOrder=[];
