@@ -209,6 +209,7 @@ function fmtShort(n){n=n||0;var a=Math.abs(n);var trim=function(v){return v.toFi
 function fmtSigned(n){return (n>0?'+':n<0?'−':'')+fmt(Math.abs(n))}
 function pctFmt(n){return (n>=0?'+':'')+n.toFixed(1).replace('.',',')+'%'}
 function moveColor(pct){if(pct>=6.85)return '#9333ea';if(pct<=-6.75)return '#0ea5e9';if(pct>0)return 'var(--income)';if(pct<0)return 'var(--expense)';return 'var(--amber)'}
+function stockLogoHTML(a,g){if(!isStockGrp(a)||!/^[A-Z0-9]{3,8}$/.test((a.symbol||'').toUpperCase()))return icon(g.icon,20);var sym=a.symbol.toUpperCase();return '<img src="https://www.vndirect.com.vn/vndirect-resource/nextcom/attachment/LOGO/'+sym+'.jpg" alt="Logo '+sym+'" loading="lazy" style="width:100%;height:100%;object-fit:cover;border-radius:16px" onerror="this.remove()">'}
 function groupDayChange(items){var cur=0,prev=0;items.forEach(function(a){if(a.value>0&&a.dayChange){cur+=a.value;prev+=a.value/(1+a.dayChange/100)}});return prev>0?(cur-prev)/prev*100:0}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function $(id){return document.getElementById(id)}
@@ -292,7 +293,7 @@ function icon(name,size){return '<svg width="'+(size||20)+'" height="'+(size||20
 /* ================= Hằng số nghiệp vụ (đồng bộ app Muse) ================= */
 var ASSET_GROUPS=[
  {key:'cash_bank',label:'Tiền mặt & ngân hàng',short:'Tiền mặt',icon:'landmark',color:'#0e7490'},
- {key:'savings',label:'Tiết kiệm có kỳ hạn',short:'Tiết kiệm',icon:'piggy',color:'#2563eb'},
+ {key:'savings',label:'Tiết kiệm có kỳ hạn',short:'Tiết kiệm',icon:'piggy',color:'#7c3aed'},
  {key:'stocks',label:'Cổ phiếu',short:'Chứng khoán',icon:'line',color:'#7c3aed'},
  {key:'funds',label:'Quỹ ETF / chứng chỉ quỹ',short:'Quỹ ETF',icon:'layers',color:'#0ea5e9'},
  {key:'bonds',label:'Trái phiếu',short:'Trái phiếu',icon:'scroll',color:'#b45309'},
@@ -698,7 +699,7 @@ function assetRowHTML(a,g){
  if(a.note)sub+='<span class="truncate dim" style="display:block;font-size:13px">'+esc(a.note)+'</span>';
  var pnl=a.cost>0?stockPnl(a):null;
  return '<button type="button" class="asset-row" data-act="asset-open" data-id="'+a.id+'" data-long="'+a.id+'" aria-label="'+esc(a.name)+' '+fmt(a.value)+'">'+
- '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+icon(g.icon,20)+'</span>'+
+ '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+stockLogoHTML(a,g)+'</span>'+
  '<span style="min-width:0;flex:1"><span class="truncate" style="display:block;font-weight:700;color:'+(a.dayChange?moveColor(a.dayChange):'inherit')+'">'+esc(a.name)+(a.symbol&&!isMetalGrp(a.grp)?' <span style="opacity:.65">· '+esc(a.symbol)+'</span>':'')+'</span>'+sub+'</span>'+
  '<span style="flex:none;text-align:right"><span class="num bold" style="display:block;color:'+(a.dayChange?moveColor(a.dayChange):'inherit')+'">'+fmt(a.value)+'</span>'+
  (pnl?'<span class="num xs" style="display:block;font-weight:600;color:'+(pnl.unrealized>=0?'var(--income)':'var(--expense)')+'">'+fmtSigned(pnl.unrealized)+' ('+pctFmt(pnl.pct)+')</span>':'')+'</span>'+
@@ -1274,7 +1275,7 @@ function openTypePicker(){
   '<p class="small dim" style="margin:2px 0 0">Chọn loại tài sản muốn thêm vào danh mục.</p>'+
   '<div class="type-grid">'+ASSET_GROUPS.map(function(g){
    return '<button type="button" class="type-opt" data-pick-grp="'+g.key+'" aria-label="Thêm '+esc(g.label)+'">'+
-   '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+icon(g.icon,20)+'</span>'+
+   '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+stockLogoHTML(a,g)+'</span>'+
    '<span class="nm">'+esc(g.label)+'</span></button>';
   }).join('')+'</div>'+
   '<button type="button" class="btn ghost" data-act="sheet-close" style="width:100%;justify-content:center;margin-top:16px">Huỷ</button>',
