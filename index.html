@@ -208,6 +208,8 @@ function fmtShort(n){n=n||0;var a=Math.abs(n);var trim=function(v){return v.toFi
   if(a>=1e9)return trim(n/1e9)+' tỷ';if(a>=1e6)return trim(n/1e6)+' tr';if(a>=1e3)return Math.round(n/1e3)+'k';return String(Math.round(n))}
 function fmtSigned(n){return (n>0?'+':n<0?'−':'')+fmt(Math.abs(n))}
 function pctFmt(n){return (n>=0?'+':'')+n.toFixed(1).replace('.',',')+'%'}
+function moveColor(pct){if(pct>=6.85)return '#9333ea';if(pct<=-6.75)return '#0ea5e9';if(pct>0)return 'var(--income)';if(pct<0)return 'var(--expense)';return 'var(--amber)'}
+function groupDayChange(items){var cur=0,prev=0;items.forEach(function(a){if(a.value>0&&a.dayChange){cur+=a.value;prev+=a.value/(1+a.dayChange/100)}});return prev>0?(cur-prev)/prev*100:0}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function $(id){return document.getElementById(id)}
 function uid(p){return (p||'id')+'-'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
@@ -528,7 +530,7 @@ function liveBadgeHTML(assets){
  var last=market.map(function(a){return a.priceUpdatedAt}).filter(Boolean).sort().pop();
  var when='';if(last){try{when=new Date(last).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}catch(e){}}
  return '<p class="live" role="status"><span class="dot '+(live?'on':'off')+'"></span>'+
-  (live?'<span class="income">Trực tiếp'+(when?' · cập nhật '+when:'')+' · tự nhảy mỗi 30 giây</span>'
+  (live?'<span class="income">Trực tiếp'+(when?' · cập nhật '+when:'')+' · theo giá thực tế, tự nhảy mỗi 5 giây</span>'
        :'<span class="dim">Đóng cửa · giá đóng cửa gần nhất'+(when?' · cập nhật '+when:'')+'</span>')+'</p>';
 }
 function catById(id){return state.categories.filter(function(c){return c.id===id})[0]}
@@ -689,14 +691,14 @@ function assetRowHTML(a,g){
  var sub='';
  if(a.quantity>0&&a.lastPrice>0){
   sub='<span class="num truncate dim" style="display:block;font-size:13px">'+a.quantity.toLocaleString('vi-VN')+(assetUnitLabel(a)?' '+assetUnitLabel(a):'')+' × '+fmtShort(a.lastPrice)+(isVnMetalGrp(a.grp)?' mua vào':'')+
-   (a.dayChange!==0?' <span class="'+(a.dayChange>0?'income':'expense')+'" style="font-weight:600">· '+(a.dayChange>0?'▲ +':'▼ ')+a.dayChange.toFixed(2).replace('.',',')+'%</span>':'')+'</span>';
+   (a.dayChange!==0?' <span style="font-weight:700;color:'+moveColor(a.dayChange)+'">· '+(a.dayChange>0?'▲ +':'▼ ')+a.dayChange.toFixed(2).replace('.',',')+'%</span>':'')+'</span>';
  }
  if(acc>0&&a.grp!=='savings')sub+='<span class="num truncate dim" style="display:block;font-size:13px">Lãi lũy kế <span class="income" style="font-weight:600">+'+fmtShort(acc)+'</span> · '+String(a.interestRate).replace('.',',')+'%/năm</span>';
  if(a.priceError)sub+='<span class="truncate expense" style="display:block;font-size:13px;font-weight:500">Chưa cập nhật được giá: '+esc(a.priceError)+'</span>';
  if(a.note)sub+='<span class="truncate dim" style="display:block;font-size:13px">'+esc(a.note)+'</span>';
  var pnl=a.cost>0?stockPnl(a):null;
  return '<button type="button" class="asset-row" data-act="asset-open" data-id="'+a.id+'" data-long="'+a.id+'" aria-label="'+esc(a.name)+' '+fmt(a.value)+'">'+
- '<span class="asset-ico" style="background:'+g.color+'1a;color:'+g.color+'">'+icon(g.icon,20)+'</span>'+
+ '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+icon(g.icon,20)+'</span>'+
  '<span style="min-width:0;flex:1"><span class="truncate" style="display:block;font-weight:600">'+esc(a.name)+(a.symbol&&!isMetalGrp(a.grp)?' <span class="dim">· '+esc(a.symbol)+'</span>':'')+'</span>'+sub+'</span>'+
  '<span style="flex:none;text-align:right"><span class="num bold" style="display:block">'+fmt(a.value)+'</span>'+
  (pnl?'<span class="num xs" style="display:block;font-weight:600;color:'+(pnl.unrealized>=0?'var(--income)':'var(--expense)')+'">'+fmtSigned(pnl.unrealized)+' ('+pctFmt(pnl.pct)+')</span>':'')+'</span>'+
@@ -736,7 +738,7 @@ function assetsHTML(d){
 
  if(ui.assetsView==='market'){
   h+='<section aria-label="Tài sản theo thị trường" class="card" style="margin-top:16px;padding:16px">'+
-   '<div class="between"><h2>Giá thị trường</h2><span class="xs dim">Real-time · tự nhảy mỗi 30 giây</span></div>';
+   '<div class="between"><h2>Giá thị trường</h2><span class="xs dim">Real-time · theo giá thực tế, tự nhảy mỗi 5 giây</span></div>';
   if(!marketItems.length)h+='<p class="small dim">Chưa có tài sản theo giá thị trường nào. Bấm Thêm ở tab Danh mục để thêm cổ phiếu, quỹ ETF, crypto, vàng, bạc, bạch kim hay ngoại tệ — giá tự nhảy theo thị trường.</p>';
   marketItems.forEach(function(a){
    var move=a.dayChange?a.value-a.value/(1+a.dayChange/100):0;
@@ -744,7 +746,7 @@ function assetsHTML(d){
     '<span style="min-width:0"><span class="truncate" style="display:block;font-weight:600">'+esc(isMetalGrp(a.grp)?a.name:(a.symbol||a.name))+'</span>'+
     '<span class="num truncate xs dim" style="display:block">'+a.quantity.toLocaleString('vi-VN')+(assetUnitLabel(a)?' '+assetUnitLabel(a):'')+' × '+fmtShort(a.lastPrice)+(isVnMetalGrp(a.grp)?' mua vào':'')+'</span></span>'+
     '<span style="flex:none;text-align:right"><span class="num bold" style="display:block">'+fmt(a.value)+'</span>'+
-    '<span class="num xs" style="display:block;font-weight:600;color:'+(a.dayChange>=0?'var(--income)':'var(--expense)')+'">'+
+    '<span class="num xs" style="display:block;font-weight:600;color:'+moveColor(a.dayChange)+'">'+
     (a.dayChange>=0?'▲ +':'▼ ')+a.dayChange.toFixed(2).replace('.',',')+'% · '+fmtSigned(move)+' '+(isStockGrp(a)&&!vnTradingDayStarted()?'phiên gần nhất':'hôm nay')+'</span></span></button>';
   });
   h+=liveBadgeHTML(state.assets)+'</section></div>';
@@ -782,7 +784,7 @@ function assetsHTML(d){
    return '<button type="button" class="chip bordered'+(ui.assetFilter===x.key?' active':'')+'" data-act="asset-filter" data-filter="'+x.key+'" aria-pressed="'+(ui.assetFilter===x.key)+'">'+esc(x.short)+'</button>';
   }).join('')+'</div>';
  if(ui.refreshMsg)h+='<p role="status" class="card small" style="margin-top:12px;padding:10px 16px;font-weight:500">'+esc(ui.refreshMsg)+'</p>';
- h+='<p class="xs dim" style="margin:12px 0 0">Chứng khoán, quỹ ETF, crypto, vàng/bạc/bạch kim và ngoại tệ nhảy giá real-time mỗi 30 giây khi app đang mở; lãi/lỗ hiện ngay vào tài sản. Vàng/bạc theo giá tiệm tư nhân tại Việt Nam (không theo giá thương hiệu) — định giá theo giá mua vào của tiệm; bạch kim theo giá thế giới quy đổi. Tiết kiệm tự cộng lãi lũy kế mỗi ngày.'+
+ h+='<p class="xs dim" style="margin:12px 0 0">Chứng khoán, quỹ ETF, crypto, vàng/bạc/bạch kim và ngoại tệ theo giá thực tế mỗi 5 giây, màu đổi theo giá ngay khi giá nhảy khi app đang mở; lãi/lỗ hiện ngay vào tài sản. Vàng/bạc theo giá tiệm tư nhân tại Việt Nam (không theo giá thương hiệu) — định giá theo giá mua vào của tiệm; bạch kim theo giá thế giới quy đổi. Tiết kiệm tự cộng lãi lũy kế mỗi ngày.'+
   (lastUpdated?' Cập nhật lần cuối: '+esc(new Date(lastUpdated).toLocaleString('vi-VN',{day:'numeric',month:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit'}))+'.':'')+'</p>';
  if(isEmptyData(d)){
   h+='<section class="empty-card" style="margin-top:16px"><p class="xbold" style="margin:0;font-size:17px">Chưa có tài sản nào</p>'+
@@ -793,10 +795,11 @@ function assetsHTML(d){
 
  visibleGroups.forEach(function(x){
   var g=x.g,items=x.items;
+  var gMove=groupDayChange(items),gColor=items.some(function(a){return a.dayChange})?moveColor(gMove):g.color;
   h+='<section aria-label="'+esc(g.label)+'" class="group-card">'+
-   '<div class="group-head" style="background:'+g.color+'1a"><span class="gdot" style="background:'+g.color+'"></span>'+
-   '<h2>'+esc(g.short)+' <span class="dim" style="font-weight:500">· '+items.length+'</span></h2>'+
-   '<span class="num bold">'+fmt(x.total)+'</span>'+
+   '<div class="group-head" style="background:'+gColor+'1a"><span class="gdot" style="background:'+gColor+'"></span>'+
+   '<h2 style="color:'+gColor+'">'+esc(g.short)+' <span class="dim" style="font-weight:500">· '+items.length+'</span></h2>'+
+   '<span class="num bold" style="color:'+gColor+'">'+fmt(x.total)+'</span>'+
    '<button type="button" class="group-add" data-act="group-add" data-grp="'+g.key+'" aria-label="Thêm vào '+esc(g.label)+'">'+icon('plus',19)+'</button></div>';
   if(g.key!=='savings'&&x.pnl!==0)h+='<p class="num xs" style="margin:0;padding:8px 16px 0;font-weight:600;color:'+(x.pnl>0?'var(--income)':'var(--expense)')+'">Lãi/lỗ so với vốn: '+fmtSigned(x.pnl)+'</p>';
   if(!items.length)h+='<p class="small dim" style="margin:0;padding:12px 16px">Chưa có mục nào trong nhóm này.</p>';
@@ -1270,7 +1273,7 @@ function openTypePicker(){
   '<p class="small dim" style="margin:2px 0 0">Chọn loại tài sản muốn thêm vào danh mục.</p>'+
   '<div class="type-grid">'+ASSET_GROUPS.map(function(g){
    return '<button type="button" class="type-opt" data-pick-grp="'+g.key+'" aria-label="Thêm '+esc(g.label)+'">'+
-   '<span class="asset-ico" style="background:'+g.color+'1a;color:'+g.color+'">'+icon(g.icon,20)+'</span>'+
+   '<span class="asset-ico" style="background:'+(a.dayChange?moveColor(a.dayChange):g.color)+'1a;color:'+(a.dayChange?moveColor(a.dayChange):g.color)+'">'+icon(g.icon,20)+'</span>'+
    '<span class="nm">'+esc(g.label)+'</span></button>';
   }).join('')+'</div>'+
   '<button type="button" class="btn ghost" data-act="sheet-close" style="width:100%;justify-content:center;margin-top:16px">Huỷ</button>',
@@ -1641,7 +1644,7 @@ function openStockDetail(assetId,keepTab){
     h+=row('Giá định giá tài sản',fmt(a.lastPrice)+'<span class="xs dim" style="font-weight:500">/'+unit+' · theo giá mua vào</span>');
    }else h+=row('Giá hiện tại',fmt(a.lastPrice));
    if(a.dayChange!==0)h+=row(isStockGrp(a)&&!vnTradingDayStarted()?'Biến động phiên gần nhất':'Biến động hôm nay',
-    '<span class="'+(a.dayChange>=0?'income':'expense')+'">'+(a.dayChange>=0?'▲ +':'▼ ')+a.dayChange.toFixed(2).replace('.',',')+'% · '+fmtSigned(a.value-a.value/(1+a.dayChange/100))+'</span>');
+    '<span style="font-weight:700;color:'+moveColor(a.dayChange)+'">'+(a.dayChange>=0?'▲ +':'▼ ')+a.dayChange.toFixed(2).replace('.',',')+'% · '+fmtSigned(a.value-a.value/(1+a.dayChange/100))+'</span>');
    if(a.cost>0)h+=row('Tổng vốn ban đầu',fmt(a.cost),true);
    if(a.fees>0)h+=row('Phí & thuế đã trả',fmt(a.fees));
    if(isBrokerAsset&&a.cost>0)h+=row('Phí & thuế bán ước tính ('+fmtRate(pnl.rates.sell+pnl.rates.tax)+')',fmt(pnl.sellFeeEst));
@@ -2216,7 +2219,7 @@ $('import-file').addEventListener('change',function(){
 loadState();
 render();
 refreshPrices(false);
-setInterval(function(){if(!document.hidden)refreshPrices(false)},30000);
+setInterval(function(){if(!document.hidden)refreshPrices(false)},5000);
 document.addEventListener('visibilitychange',function(){if(!document.hidden)refreshPrices(false)});
 </script>
 </body>
